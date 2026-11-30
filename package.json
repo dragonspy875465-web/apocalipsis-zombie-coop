@@ -1,0 +1,12 @@
+{
+  "name": "apocalipsis-zombie-coop",
+  "version": "1.0.0",
+  "description": "Servidor cooperativo para Apocalipsis Zombie",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
