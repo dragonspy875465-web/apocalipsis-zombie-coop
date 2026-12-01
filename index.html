@@ -1,0 +1,493 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Apocalipsis Zombie 4.2: Cooperativo LAN</title>
+<style>
+:root{--lime:#b8f35a;--red:#ff5364;--panel:rgba(9,15,20,.91);--muted:#9eabb2;--cyan:#75f7ff;--gold:#ffc96b}
+*{box-sizing:border-box}
+body{margin:0;background:#080d11;color:#eef4ed;font-family:system-ui,Segoe UI,Arial,sans-serif;overflow:hidden}
+#wrap{height:100dvh;display:grid;place-items:center;background:radial-gradient(ellipse at center,#17252a 0,#080d11 70%)}
+#gameShell{position:relative;width:min(100vw,1200px);height:min(100dvh,760px);aspect-ratio:16/10;background:#101a1c;overflow:hidden;box-shadow:0 0 70px #000;border:1px solid #344449}
+canvas{display:block;width:100%;height:100%;cursor:crosshair;touch-action:none}
+.hud{position:absolute;inset:0;pointer-events:none}
+.topbar{position:absolute;top:14px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.bossHud{position:absolute;top:76px;left:50%;transform:translateX(-50%);width:min(360px,42vw);display:none;background:rgba(5,11,14,.88);border:1px solid #70434a;border-radius:8px;padding:7px 10px;text-align:center}.bossHud b{font-size:10px;letter-spacing:2px;color:#ff9ba5}.bossBar{height:7px;background:#392328;border-radius:8px;overflow:hidden;margin-top:5px}.bossBar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff344f,#ff9c55)}
+.minimap{position:absolute;right:16px;bottom:86px;width:150px;height:94px;background:rgba(4,10,12,.76);border:1px solid #62756c;border-radius:8px;opacity:.88}#combo{position:absolute;top:120px;left:50%;transform:translateX(-50%);font-weight:1000;font-size:18px;color:#ffe18b;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .15s;pointer-events:none}@media(max-width:700px){.worldHud{top:126px;left:8px;max-width:72%;gap:4px}.worldChip{font-size:9px;padding:5px 7px}}
+.profileLine{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:12px 0}.profileChip{border:1px solid #405458;background:#101b1f;padding:7px 10px;border-radius:8px;font-size:11px;color:#d7e3da}.profileChip b{color:var(--lime)}.menuActions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.worldHud{position:absolute;top:118px;left:16px;display:flex;gap:8px;flex-wrap:wrap;max-width:55%;pointer-events:none}.worldChip{background:rgba(5,11,14,.82);border:1px solid #425257;border-radius:8px;padding:7px 10px;font-size:11px;color:#dce6df}.worldChip b{color:var(--lime)}.adminGameBtn{position:absolute;top:78px;right:16px;z-index:12;pointer-events:auto;padding:9px 13px;font-size:12px;background:#27383b;color:#e6efea;box-shadow:0 3px 0 #152326;border:1px solid #71817b}
+.airGameBtn{position:absolute;top:122px;right:16px;z-index:12;pointer-events:auto;padding:9px 13px;font-size:11px;background:#18383d;color:#d9fbff;box-shadow:0 3px 0 #0b2228;border:1px solid #4b8790}
+.airTabs,.airActions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+.airTabs button,.airActions button{font-size:11px;padding:10px 13px}
+.airCatalog{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:36vh;overflow:auto;padding:3px;text-align:left}
+.airCard{background:#101c20;border:1px solid #405458;border-radius:9px;padding:10px}
+.airCard b{display:block;color:#e6f6e8;font-size:12px}
+.airCard small{display:block;color:#aebbb5;font-size:10px;line-height:1.4;margin:4px 0 7px}
+.airCard button{width:100%;padding:7px;font-size:10px}
+.airSelected{background:#0c171b;border:1px solid #4a676c;border-radius:8px;padding:10px;color:#d6e6df;font-size:12px;min-height:42px}
+.airFoot{font-size:10px!important;color:#8fa29a!important}
+@media(max-width:700px){.adminGameBtn{top:62px;right:8px}.airGameBtn{top:101px;right:8px;padding:7px 9px;font-size:10px}.airCatalog{grid-template-columns:1fr;max-height:30vh}.airTabs button{font-size:9px;padding:8px}}
+
+@media(max-width:700px){.adminGameBtn{top:62px;right:8px;padding:7px 10px;font-size:11px}.bossHud{top:105px;width:52vw}.minimap{width:105px;height:66px;right:8px;bottom:75px}.profileChip{font-size:10px}}
+.statgroup{display:flex;gap:8px;flex-wrap:wrap}
+.stat{background:rgba(5,11,14,.82);border:1px solid #425257;padding:8px 12px;border-radius:9px;min-width:88px;backdrop-filter:blur(5px)}
+.stat small{display:block;color:#aab7b5;font-size:10px;text-transform:uppercase;letter-spacing:1.2px}
+.stat b{font-size:19px;line-height:1.25}
+.healthbox{width:190px;background:rgba(5,11,14,.85);padding:9px 11px;border:1px solid #425257;border-radius:9px}
+.healthrow{display:flex;justify-content:space-between;font-size:11px;margin-bottom:6px;color:#dce6df}
+.bar{height:9px;background:#263236;border-radius:9px;overflow:hidden}
+.bar>i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff475b,#ff9c55);transition:width .15s}
+.bottomHud{position:absolute;bottom:13px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:end;gap:12px}
+.hint{background:rgba(5,11,14,.78);border:1px solid #39494d;padding:8px 11px;border-radius:8px;color:#c3ceca;font-size:11px}
+.weapon{background:rgba(5,11,14,.88);border:1px solid #526267;border-radius:10px;padding:9px 14px;text-align:right;min-width:150px}
+.weapon strong{font-size:18px;color:var(--lime)}
+.weapon small{display:block;color:#b3bfba;font-size:11px}
+#toast{position:absolute;top:95px;left:50%;transform:translateX(-50%);background:#111d20;border:1px solid #829b79;border-radius:20px;padding:9px 18px;font-weight:700;color:#d8ff9d;opacity:0;transition:opacity .2s;white-space:nowrap}
+#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(3,8,10,.78);backdrop-filter:blur(5px);padding:18px}
+.panel{width:min(540px,100%);max-height:94%;overflow:auto;background:linear-gradient(145deg,#18272a,#0b1216);border:1px solid #53696a;border-radius:18px;padding:26px;box-shadow:0 20px 80px #000;text-align:center}
+.logo{font-size:clamp(28px,5vw,48px);font-weight:1000;line-height:.95;letter-spacing:-2px;color:#f2f5e9;text-shadow:3px 4px 0 #33433c}
+.logo span{color:var(--lime)}
+.kicker{color:#a7baaa;text-transform:uppercase;letter-spacing:3px;font-size:10px;font-weight:800;margin:10px 0 20px}
+.panel p{color:#c2cfca;line-height:1.55;font-size:14px}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0;text-align:left}
+.controls div{background:#101b1f;border:1px solid #2d4144;border-radius:8px;padding:9px;font-size:12px;color:#c8d4ce}
+kbd{background:#26383a;border:1px solid #51615e;border-radius:4px;padding:2px 6px;color:#eff9e9;font-weight:800}
+button{border:0;border-radius:9px;background:var(--lime);color:#14200d;font-weight:900;font-size:15px;padding:13px 24px;cursor:pointer;box-shadow:0 4px 0 #648d2e;transition:.12s}
+button:hover{filter:brightness(1.1);transform:translateY(-1px)}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 #648d2e}
+.secondary{background:#27383b;color:#e6efea;box-shadow:0 4px 0 #152326}
+.shopGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0}
+.upgrade{background:#101c20;border:1px solid #405458;border-radius:10px;padding:12px;text-align:left}
+.upgrade b{display:block;color:#dfffac;font-size:14px}
+.upgrade small{display:block;color:#aebbb5;min-height:34px;font-size:11px;margin:5px 0}
+.upgrade button{width:100%;padding:8px;font-size:12px}
+.adminGrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:16px 0}
+.adminGrid button{font-size:12px;padding:10px}
+.weaponTag{display:inline-block;border:1px solid #526267;border-radius:6px;padding:3px 7px;margin:3px;font-size:10px;color:#d8e6db}
+@media(max-width:520px){.shopGrid,.adminGrid{grid-template-columns:1fr}}
+#mobile{display:none;position:absolute;bottom:85px;left:12px;right:12px;justify-content:space-between;pointer-events:none}
+.pad{display:grid;grid-template-columns:repeat(3,42px);grid-template-rows:repeat(2,42px);gap:4px;pointer-events:auto}
+.pad button,.actionBtns button{background:rgba(20,35,38,.8);border:1px solid #71817b;color:white;box-shadow:none;padding:0;font-size:18px;touch-action:none}
+.actionBtns{display:flex;gap:7px;align-items:end;pointer-events:auto}
+.actionBtns button{width:48px;height:48px;border-radius:50%;font-size:12px}
+@media(max-width:700px){.stat{min-width:65px;padding:6px 8px}.stat b{font-size:15px}.healthbox{width:135px}.bottomHud{bottom:8px}.hint{font-size:9px;max-width:55%}.weapon{min-width:110px;padding:7px}.weapon strong{font-size:14px}#mobile{display:flex}.topbar{top:8px;left:8px;right:8px}.statgroup{gap:4px}}
+
+#lanBar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+#lanStatus{font-size:11px;color:#9fe8b1;margin:8px 0;min-height:16px}
+#lanOverlay{display:none;position:absolute;inset:0;z-index:80;align-items:center;justify-content:center;background:rgba(2,7,9,.9);padding:18px}
+#lanOverlay .panel{width:min(520px,100%)}
+#lanOverlay input{width:100%;padding:12px;border-radius:8px;border:1px solid #61777a;background:#091216;color:#fff;margin:7px 0 12px;font-size:16px;text-align:center;text-transform:uppercase}
+#lanOverlay button{margin:4px}
+#coopBadge{position:absolute;top:164px;right:16px;z-index:10;background:rgba(5,11,14,.85);border:1px solid #4b8790;color:#c8fbff;border-radius:8px;padding:6px 9px;font-size:10px;display:none}
+@media(max-width:700px){#coopBadge{top:140px;right:8px}}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="gameShell">
+<canvas id="game" width="1200" height="750" tabindex="0" aria-label="Juego Apocalipsis Zombie"></canvas>
+<div class="hud">
+ <div class="topbar">
+  <div class="statgroup">
+   <div class="stat"><small>Oleada</small><b id="wave">0</b></div>
+   <div class="stat"><small>Eliminados</small><b id="kills">0</b></div>
+   <div class="stat"><small>Créditos</small><b id="cash">0</b></div>
+  </div>
+  <div class="healthbox"><div class="healthrow"><b>SUPERVIVIENTE</b><span id="hpText">100 / 100</span></div><div class="bar"><i id="hpBar"></i></div></div>
+ </div>
+ <button class="adminGameBtn" id="adminGameOpen" type="button" aria-label="Abrir panel de administración">⚙ ADMIN</button>
+ <button class="airGameBtn" id="airGameOpen" type="button">✈ HANGAR AÉREO</button>
+ <div class="worldHud"><div class="worldChip" id="missionHud">MISIÓN: SUPERVIVE</div><div class="worldChip" id="timeHud">☀ DÍA</div><div class="worldChip" id="matHud">MATERIALES: 0</div><div class="worldChip" id="stealthHud">MODO: ATAQUE</div></div>
+ <div class="bossHud" id="bossHud"><b>MUTANTE ALFA</b><div class="bossBar"><i id="bossBarFill"></i></div></div>
+ <div id="combo">x2 COMBO</div>
+ <canvas class="minimap" id="minimap" width="300" height="188" aria-label="Minimapa"></canvas>
+ <div id="toast"></div>
+ <div class="bottomHud">
+  <div class="hint">MOVER: <b>WASD</b> / FLECHAS · APUNTAR: <b>MOUSE</b><br>DISPARAR: <b>CLIC</b> / <b>ESPACIO</b> · RECARGAR: <b>R</b> · ARMAS: <b>1-8</b> · SIGILO: <b>C</b> · INTERACTUAR: <b>E</b> · BARRICADA: <b>B</b> · REFUGIO: <b>H</b></div>
+  <div class="weapon"><strong id="weaponName">PISTOLA</strong><div><span id="ammo">12</span> / <span id="reserve">60</span></div><small id="weaponNote">Precisa y equilibrada</small></div>
+ </div>
+ <div id="mobile">
+  <div class="pad">
+   <span></span><button data-key="w">▲</button><span></span>
+   <button data-key="a">◀</button><button data-key="s">▼</button><button data-key="d">▶</button>
+  </div>
+  <div class="actionBtns"><button id="reloadTouch">REC</button><button id="dashTouch">DASH</button><button id="fireTouch">FUEGO</button></div>
+ </div>
+</div>
+<div id="overlay">
+ <div class="panel" id="panel">
+  <div class="logo">APOCALIPSIS<br><span>ZOMBIE</span></div>
+  <div class="kicker">Última noche · Protocolo de supervivencia</div>
+  <p>La ciudad cayó. Las sirenas se apagaron y algo se mueve entre los edificios. Aguanta las oleadas, recoge créditos y mejora tu equipo. Cada quinta oleada aparece un mutante alfa. Tu récord se guarda en este navegador.</p>
+  <div class="controls">
+   <div>🚶 Moverse: <kbd>W A S D</kbd></div><div>🎯 Apuntar: <kbd>MOUSE</kbd></div>
+   <div>🔫 Disparar: <kbd>CLIC</kbd></div><div>🔄 Recargar: <kbd>R</kbd></div>
+   <div>💨 Esquivar: <kbd>SHIFT</kbd></div><div>✈ Hangar aéreo: <kbd>O</kbd></div><div>🕵️ Sigilo: <kbd>C</kbd></div><div>🤝 Interactuar: <kbd>E</kbd></div><div>🧱 Barricada: <kbd>B</kbd></div><div>🏕 Refugio: <kbd>H</kbd></div><div>⏸ Pausa: <kbd>ESC</kbd></div><div>🔢 Cambiar arma: <kbd>1-8</kbd></div><div>⚙ Admin: <kbd>BOTÓN ⚙ ADMIN</kbd></div>
+  </div>
+  <p><b>Distrito explorable:</b> recorre calles entre edificios, saquea cajas, conduce el coche, levanta barricadas y despliega hasta dos refugios que recuperan tu salud. Los edificios bloquean tu paso.</p><p><b>Campaña:</b> alterna cacerías de sigilo y operaciones de ataque. Ejecuta eliminaciones silenciosas con E, cambia a modo ataque con C y sobrevive a noches donde la horda es más rápida y resistente.</p>
+  <div class="profileLine"><div class="profileChip">RANGO <b id="profileRank">RECLUTA</b></div><div class="profileChip">RÉCORD <b id="profileBest">0</b></div><div class="profileChip">BAJAS TOTALES <b id="profileKills">0</b></div></div>
+
+  <div id="lanBar"><button class="secondary" id="lanCreate">🤝 CREAR PARTIDA LAN</button><button class="secondary" id="lanJoin">🔗 UNIRSE A AMIGO</button></div>
+  <div id="lanStatus">Cooperativo: desconectado</div>
+  <button id="startBtn">INICIAR SUPERVIVENCIA</button>
+  <p style="margin-top:14px"><button class="secondary" id="adminOpen">⚙ PANEL DE ADMINISTRACIÓN</button></p>
+  <p class="menuActions"><button class="secondary" id="soundToggle">🔊 SONIDO: ACTIVADO</button></p>
+  <p style="font-size:10px;color:#91a29a">VERSIÓN 4.2 · COOPERATIVO LAN</p>
+ </div>
+</div>
+<div id="airOverlay" style="display:none;position:absolute;inset:0;z-index:49;align-items:center;justify-content:center;background:rgba(3,8,10,.86);padding:18px">
+ <div class="panel" id="airPanelBox" style="width:min(760px,100%)">
+  <div class="logo" style="font-size:34px">HANGAR <span>AÉREO</span></div>
+  <div class="kicker">Escuadrones de sigilo · superioridad aérea · ataque</div>
+  <p>Selecciona una aeronave y solicita apoyo. Los aviones aparecen en el distrito y ejecutan una pasada de reconocimiento o ataque. Coste en créditos por misión.</p>
+  <div class="airTabs"><button class="secondary" id="airStealthTab">✦ SIGILO / RECONOCIMIENTO</button><button class="secondary" id="airAttackTab">⚡ ATAQUE / BOMBARDEO</button></div>
+  <div id="airCatalog" class="airCatalog"></div>
+  <div class="airSelected" id="airSelected">Selecciona una aeronave para ver su misión.</div>
+  <div class="airActions"><button id="airCall" disabled>SOLICITAR APOYO</button><button class="secondary" id="airClose">CERRAR HANGAR</button></div>
+  <p class="airFoot">Catálogo de modelos representativos y variantes conocidas. Las misiones aéreas son ficticias y simplificadas, no es un simulador de vuelo.</p>
+ </div>
+</div>
+<div id="adminOverlay" style="display:none;position:absolute;inset:0;z-index:50;align-items:center;justify-content:center;background:rgba(3,8,10,.82);padding:18px">
+ <div class="panel" id="adminPanelBox">
+  <div class="logo" style="font-size:34px">PANEL <span>ADMIN</span></div>
+  <div class="kicker">Control de supervivencia</div>
+  <div class="adminGrid">
+   <button id="adminHeal">❤️ CURAR</button><button id="adminCash">💰 +5000 CRÉDITOS</button>
+   <button id="adminAmmo">🔫 MUNICIÓN INFINITA</button><button id="adminKill">💀 ELIMINAR ZOMBIS</button>
+   <button id="adminWave">🌊 SIGUIENTE OLEADA</button><button id="adminGod">🛡️ MODO DIOS</button>
+  </div>
+  <button class="secondary" id="adminClose">CERRAR</button>
+ </div>
+</div>
+<div id="shopOverlay" style="display:none;position:absolute;inset:0;z-index:45;align-items:center;justify-content:center;background:rgba(3,8,10,.84);padding:18px">
+ <div class="panel" id="shopPanel">
+  <div class="logo" style="font-size:34px">ARSENAL <span>SEGURO</span></div>
+  <div class="kicker">Mejoras y equipamiento</div>
+  <div id="shopGrid" class="shopGrid"></div>
+  <button class="secondary" id="shopClose">VOLVER AL DISTRITO</button>
+ </div>
+</div>
+<div id="lanOverlay">
+ <div class="panel">
+  <div class="logo" style="font-size:32px">SALA <span>COOPERATIVA</span></div>
+  <div class="kicker">Conexión entre supervivientes</div>
+  <p id="lanPrompt">Se creará una sala. Comparte el código.</p>
+  <input id="lanCode" maxlength="6" placeholder="CÓDIGO DE SALA" autocomplete="off">
+  <div><button id="lanConfirm">CREAR SALA</button><button class="secondary" id="lanCancel">CANCELAR</button></div>
+  <p id="lanFeedback" style="font-size:11px"></p>
+ </div>
+</div>
+<div id="coopBadge">🤝 COOPERATIVO ACTIVO</div>
+</div>
+<script>
+
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+const W=canvas.width,H=canvas.height;
+const cityBuildings=Array.from({length:10},(_,i)=>({x:(i%5)*260+10,y:i<5?8:H-105,w:180,h:78}));
+function collideBuildings(entity){for(const b of cityBuildings){const nx=clamp(entity.x,b.x,b.x+b.w),ny=clamp(entity.y,b.y,b.y+b.h),dx=entity.x-nx,dy=entity.y-ny,d=Math.hypot(dx,dy);if(d<entity.r&&d>0){const push=(entity.r-d);entity.x+=dx/d*push;entity.y+=dy/d*push;}}}
+let state='menu',last=0,elapsed=0,wave=0,kills=0,cash=0,spawnLeft=0,between=0,shake=0,spawnTimer=0;
+let player,bullets=[],enemyShots=[],zombies=[],particles=[],pickups=[],keys={},mouse={x:W/2,y:H/2,down:false},shopTimer=0;
+let materials=0,stealthMode=false,vehicle={x:245,y:365,r:31,occupied:false,ramCd:0},vehicles=[],barricades=[],lootCrates=[],refuges=[],dayClock=0,isNight=false,mission={kind:'stealth',target:5,progress:0,chapter:1},stealthKills=0,worldSeed=1;
+let airFilter='stealth',selectedAircraft=null,airSupport=null,airCooldown=0;
+
+let lanSocket=null,lanMode='off',lanRoom='',lanPlayerId='',lanLastSend=0,remotePlayers={},lanHost=false,lanConnected=false,lanPendingJoin=false;
+function lanSetStatus(msg){if($('lanStatus'))$('lanStatus').textContent=msg;if($('lanFeedback'))$('lanFeedback').textContent=msg;}
+function lanOpen(mode){lanPendingJoin=mode==='join';$('lanPrompt').textContent=lanPendingJoin?'Introduce el código de sala de tu amigo.':'Se creará una sala. Comparte el código.';$('lanCode').value='';$('lanCode').style.display=lanPendingJoin?'block':'none';$('lanOverlay').style.display='flex';$('lanConfirm').textContent=lanPendingJoin?'UNIRME':'CREAR SALA';}
+function lanClose(){$('lanOverlay').style.display='none';}
+function lanConnect(mode,code=''){
+ if(lanSocket)lanSocket.close();
+ lanMode=mode;lanHost=mode==='host';
+ const scheme=location.protocol==='https:'?'wss:':'ws:';
+ lanSocket=new WebSocket(scheme+'//'+location.host);
+ lanSetStatus('Conectando al servidor de la red...');
+ lanSocket.onopen=()=>lanSocket.send(JSON.stringify({type:'hello',mode,room:code}));
+ lanSocket.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(_e){return;}
+  if(m.type==='created'||m.type==='joined'){lanRoom=m.room;lanPlayerId=m.id;lanConnected=true;lanSetStatus((lanHost?'Sala creada: ':'Conectado a sala ')+lanRoom);$('coopBadge').style.display='block';lanClose();}
+  if(m.type==='peer-joined')lanSetStatus('¡Tu amigo se ha unido! Inicien la partida.');
+  if(m.type==='peer-left'){delete remotePlayers[m.id];lanSetStatus('Tu compañero se desconectó.');}
+  if(m.type==='error')lanSetStatus(m.message||'Error de conexión');
+  if(m.type==='peer-state'&&m.id!==lanPlayerId)remotePlayers[m.id]=m.state;
+  if(m.type==='state'&&!lanHost&&m.state){if(m.state.zombies)zombies=m.state.zombies;if(m.state.enemyShots)enemyShots=m.state.enemyShots;if(m.state.pickups)pickups=m.state.pickups;if(m.state.wave!==undefined)wave=m.state.wave;if(m.state.isNight!==undefined)isNight=m.state.isNight;if(m.state.dayClock!==undefined)dayClock=m.state.dayClock;if(m.state.remote)remotePlayers[m.id]=m.state.remote;}
+  if(m.type==='hit'&&lanHost){const z=zombies[m.index];if(z&&z.hp>0)z.hp-=Math.min(500,m.damage);}
+  if(m.type==='event'&&m.event==='start'&&state==='menu')start();
+ };
+ lanSocket.onclose=()=>{lanConnected=false;$('coopBadge').style.display='none';lanSetStatus('Desconectado. Puedes seguir jugando en solitario.');};
+ lanSocket.onerror=()=>lanSetStatus('No se pudo conectar. Comprueba que el servidor esté activo y usa la IP del anfitrión.');
+}
+function lanSend(o){if(lanSocket&&lanSocket.readyState===WebSocket.OPEN)lanSocket.send(JSON.stringify(o));}
+function lanTick(now){
+ if(!lanConnected||!player||state!=='playing'||now-lanLastSend<90)return;lanLastSend=now;
+ const me={x:player.x,y:player.y,angle:player.angle,hp:player.hp,driving:!!player.driving,name:lanHost?'ANFITRIÓN':'INVITADO'};
+ lanSend({type:'peer-state',state:me});
+ if(lanHost)lanSend({type:'state',state:{zombies:zombies.map(z=>({...z})),enemyShots:enemyShots.map(b=>({...b})),pickups:pickups.map(p=>({...p})),wave,isNight,dayClock,remote:me}});
+}
+function lanDrawPlayers(){
+ for(const p of Object.values(remotePlayers)){if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.y))continue;
+  ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle||0);ctx.fillStyle='#75f7ff';ctx.beginPath();ctx.arc(0,0,16,0,Math.PI*2);ctx.fill();ctx.fillStyle='#d5faff';ctx.fillRect(7,-4,25,8);ctx.restore();
+  ctx.fillStyle='#c8fbff';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillText(p.name||'COMPAÑERO',p.x,p.y-25);ctx.textAlign='left';
+ }
+}
+
+const aircraft=[
+ {id:'f117',name:'F-117 NIGHTHAWK',country:'EE. UU.',role:'stealth',cost:240,desc:'Avión furtivo de ataque. Incursión de precisión.'},
+ {id:'f22',name:'F-22 RAPTOR',country:'EE. UU.',role:'stealth',cost:260,desc:'Caza furtivo de superioridad aérea. Reconocimiento y ataque de precisión.'},
+ {id:'f35a',name:'F-35A LIGHTNING II',country:'EE. UU.',role:'stealth',cost:280,desc:'Caza furtivo polivalente. Marca amenazas y ejecuta un golpe de precisión.'},
+ {id:'f35b',name:'F-35B LIGHTNING II',country:'EE. UU.',role:'stealth',cost:290,desc:'Variante de despegue corto. Apoyo rápido sobre el distrito.'},
+ {id:'f35c',name:'F-35C LIGHTNING II',country:'EE. UU.',role:'stealth',cost:290,desc:'Variante naval furtiva. Pasada de precisión.'},
+ {id:'b2',name:'B-2 SPIRIT',country:'EE. UU.',role:'stealth',cost:420,desc:'Bombardero furtivo. Ataque de área de gran impacto.'},
+ {id:'b21',name:'B-21 RAIDER',country:'EE. UU.',role:'stealth',cost:450,desc:'Bombardero furtivo de nueva generación. Ataque de área avanzado.'},
+ {id:'f15ex',name:'F-15EX EAGLE II',country:'EE. UU.',role:'attack',cost:270,desc:'Caza polivalente moderno. Ataque de alta potencia.'},
+ {id:'f15e',name:'F-15E STRIKE EAGLE',country:'EE. UU.',role:'attack',cost:230,desc:'Caza de ataque. Dos pasadas de fuego sobre grupos de zombis.'},
+ {id:'f4',name:'F-4 PHANTOM II',country:'EE. UU.',role:'attack',cost:160,desc:'Caza-bombardero clásico. Apoyo de ataque.'},
+ {id:'f5',name:'F-5 TIGER II',country:'EE. UU.',role:'attack',cost:150,desc:'Caza ligero. Pasada rápida de apoyo.'},
+ {id:'f16',name:'F-16 FIGHTING FALCON',country:'EE. UU.',role:'attack',cost:180,desc:'Caza ligero polivalente. Ataque rápido y económico.'},
+ {id:'fa18',name:'F/A-18 SUPER HORNET',country:'EE. UU.',role:'attack',cost:220,desc:'Caza embarcado. Ataque de precisión a baja altura.'},
+ {id:'fa14',name:'F-14 TOMCAT',country:'EE. UU.',role:'attack',cost:210,desc:'Interceptor clásico. Pasada de cobertura del distrito.'},
+ {id:'a10',name:'A-10 THUNDERBOLT II',country:'EE. UU.',role:'attack',cost:250,desc:'Avión de apoyo cercano. Ráfaga prolongada contra la horda.'},
+ {id:'su27',name:'SU-27 FLANKER',country:'RUSIA',role:'attack',cost:220,desc:'Caza Sukhoi. Cobertura aérea y ataque de pasada.'},
+ {id:'su30',name:'SU-30SM FLANKER',country:'RUSIA',role:'attack',cost:250,desc:'Caza polivalente Sukhoi. Dos pasadas de ataque.'},
+ {id:'su33',name:'SU-33 FLANKER-D',country:'RUSIA',role:'attack',cost:240,desc:'Caza naval Sukhoi. Cobertura de la zona.'},
+ {id:'su34',name:'SU-34 FULLBACK',country:'RUSIA',role:'attack',cost:290,desc:'Cazabombardero Sukhoi. Golpe de área.'},
+ {id:'su35',name:'SU-35 FLANKER-E',country:'RUSIA',role:'attack',cost:270,desc:'Caza avanzado Sukhoi. Ataque rápido de alta potencia.'},
+ {id:'su57',name:'SU-57 FELON',country:'RUSIA',role:'stealth',cost:330,desc:'Caza furtivo Sukhoi. Reconocimiento y golpe de precisión.'},
+ {id:'su75',name:'SU-75 CHECKMATE',country:'RUSIA',role:'stealth',cost:310,desc:'Proyecto de caza furtivo ligero. Misión experimental.'},
+ {id:'su24',name:'SU-24 FENCER',country:'RUSIA',role:'attack',cost:240,desc:'Cazabombardero Sukhoi. Ataque de área.'},
+ {id:'su47',name:'SU-47 BERKUT',country:'RUSIA',role:'stealth',cost:300,desc:'Demostrador experimental Sukhoi. Misión furtiva ficticia.'},
+ {id:'su25',name:'SU-25 FROGFOOT',country:'RUSIA',role:'attack',cost:230,desc:'Avión de ataque. Pasada de apoyo cercano.'},
+ {id:'mig29',name:'MIG-29 FULCRUM',country:'RUSIA',role:'attack',cost:190,desc:'Caza ágil. Intervención aérea rápida.'},
+ {id:'mig35',name:'MIG-35 FULCRUM-F',country:'RUSIA',role:'attack',cost:220,desc:'Caza polivalente. Apoyo rápido.'},
+ {id:'mig31',name:'MIG-31 FOXHOUND',country:'RUSIA',role:'attack',cost:260,desc:'Interceptor de alta velocidad. Ataque relámpago.'},
+ {id:'j20',name:'J-20 MIGHTY DRAGON',country:'CHINA',role:'stealth',cost:320,desc:'Caza furtivo. Reconocimiento y ataque de precisión.'},
+ {id:'j35',name:'J-35',country:'CHINA',role:'stealth',cost:300,desc:'Caza furtivo embarcado. Pasada de precisión.'},
+ {id:'rafale',name:'RAFALE',country:'FRANCIA',role:'attack',cost:220,desc:'Caza polivalente. Ataque rápido de precisión.'},
+ {id:'typhoon',name:'EUROFIGHTER TYPHOON',country:'EUROPA',role:'attack',cost:230,desc:'Caza polivalente. Cobertura aérea del distrito.'},
+ {id:'gripen',name:'JAS 39 GRIPEN',country:'SUECIA',role:'attack',cost:180,desc:'Caza ligero. Apoyo táctico económico.'}
+];
+
+let upgrades={damage:0,fire:0,speed:0,maxhp:0,mag:0};
+let profile={bestWave:0,totalKills:0,runs:0,xp:0,ownedWeapons:[0],sound:true,chapter:1};
+try{const saved=JSON.parse(localStorage.getItem('az_profile_v3')||'null');if(saved&&typeof saved==='object')profile={...profile,...saved};}catch(_e){}
+profile.ownedWeapons=Array.isArray(profile.ownedWeapons)?[...new Set([0,...profile.ownedWeapons.filter(n=>Number.isInteger(n)&&n>=0&&n<8)])]:[0];
+let ownedWeapons=[...profile.ownedWeapons],godMode=false,adminReturnState='menu',adminPreparedRun=false,bestWave=Number(profile.bestWave)||0;
+let combo=0,comboTimer=0,comboBest=0,bossActive=false,audioCtx=null,soundOn=profile.sound!==false;
+function saveProfile(){try{profile.bestWave=bestWave;profile.ownedWeapons=[...ownedWeapons];profile.sound=soundOn;localStorage.setItem('az_profile_v3',JSON.stringify(profile));}catch(_e){}}
+function rankName(xp){return xp>=5000?'LEYENDA':xp>=2500?'ÉLITE':xp>=1000?'VETERANO':xp>=300?'EXPERTO':'RECLUTA';}
+function refreshProfile(){if($('profileRank'))$('profileRank').textContent=rankName(profile.xp);if($('profileBest'))$('profileBest').textContent=bestWave;if($('profileKills'))$('profileKills').textContent=profile.totalKills;}
+const weapons=[
+ {name:'PISTOLA',mag:12,reserve:72,damage:34,rate:.28,speed:850,note:'Precisa y equilibrada',cost:0,color:'#ffe5a0'},
+
+ {name:'ESCOPETA',mag:6,reserve:42,damage:20,rate:.68,speed:720,pellets:8,note:'8 perdigones de corto alcance',cost:180,color:'#ffc078'},
+ {name:'METRALLETA',mag:40,reserve:200,damage:15,rate:.075,speed:1000,note:'Lluvia de balas, gran cadencia',cost:260,color:'#b9d8ff'},
+ {name:'RIFLE',mag:30,reserve:150,damage:27,rate:.13,speed:1150,note:'Potencia y precisión',cost:320,color:'#e5f3a2'},
+ {name:'FRANCOTIRADOR',mag:5,reserve:35,damage:155,rate:.9,speed:1450,note:'Un disparo, un problema menos',cost:420,color:'#d6c5ff'},
+ {name:'LÁSER ALIENÍGENA',mag:24,reserve:120,damage:48,rate:.16,speed:1350,note:'Tecnología extraterrestre perforante',cost:700,color:'#75f7ff',pierce:true},
+ {name:'LANZALLAMAS',mag:90,reserve:360,damage:11,rate:.075,speed:520,pellets:3,note:'Cono de fuego a corta distancia',cost:850,color:'#ff9b45',range:0.72},
+ {name:'CAÑÓN DE RIEL',mag:4,reserve:28,damage:190,rate:1.05,speed:1850,note:'Proyectil electromagnético que atraviesa hordas',cost:1100,color:'#c5e8ff',pierce:true,range:1.7}
+];
+let weaponIndex=0,weapon;
+const rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function newPlayer(){return {x:W/2,y:H/2,r:17,hp:100,maxhp:100,speed:245,angle:0,shoot:0,reload:0,dash:0,dashCd:0,inv:0,ammo:12,reserve:60,driving:false,stealth:false};}
+function resetDistrict(){barricades=[];refuges=[];lootCrates=[{x:135,y:150,used:false},{x:1050,y:170,used:false},{x:1000,y:620,used:false},{x:160,y:610,used:false},{x:600,y:95,used:false}];vehicles=[{x:245,y:365,r:31,occupied:false,ramCd:0,kind:'SEDÁN',speed:430,color:'#263d48',w:50,h:28},{x:890,y:365,r:34,occupied:false,ramCd:0,kind:'FURGÓN',speed:360,color:'#6b5b3f',w:62,h:34},{x:600,y:535,r:32,occupied:false,ramCd:0,kind:'PICKUP',speed:405,color:'#405c48',w:56,h:30}];vehicle=vehicles[0];materials=0;dayClock=0;isNight=false;stealthMode=false;stealthKills=0;mission={kind:profile.chapter%2?'stealth':'assault',target:profile.chapter%2?5:12,progress:0,chapter:profile.chapter||1};}
+function updateWorldHUD(){const label=mission.kind==='stealth'?'CAZA DE SIGILO':'OPERACIÓN DE ATAQUE';$('missionHud').textContent=label+' · '+mission.progress+'/'+mission.target+' · CAP. '+mission.chapter;$('timeHud').textContent=(isNight?'☾ NOCHE':'☀ DÍA')+' · '+Math.floor((dayClock%120)/2)+'%';$('matHud').textContent='MATERIALES: '+materials;$('stealthHud').textContent=player?.driving?'MODO: VEHÍCULO':stealthMode?'MODO: SIGILO':'MODO: ATAQUE';}
+function updateHUD(){
+ $('wave').textContent=wave;$('kills').textContent=kills;$('cash').textContent=cash;
+ $('hpText').textContent=Math.ceil(player.hp)+' / '+player.maxhp;$('hpBar').style.width=(player.hp/player.maxhp*100)+'%';
+ $('weaponName').textContent=weapon.name;$('ammo').textContent=player.ammo;$('reserve').textContent=player.reserve;$('weaponNote').textContent=weapon.note;
+}
+function toast(s){const t=$('toast');t.textContent=s;t.style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.style.opacity=0,1500)}
+function sfx(freq=440,duration=.07,type='square',volume=.035){if(!soundOn)return;try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(freq,audioCtx.currentTime);g.gain.setValueAtTime(volume,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration);}catch(_e){}}
+function toggleSound(){soundOn=!soundOn;profile.sound=soundOn;saveProfile();const b=$('soundToggle');if(b)b.textContent=(soundOn?'🔊':'🔇')+' SONIDO: '+(soundOn?'ACTIVADO':'SILENCIADO');toast('SONIDO '+(soundOn?'ACTIVADO':'SILENCIADO'));}
+function start(){
+ // Si el jugador preparó la partida desde el panel admin del menú,
+ // conservar esos cambios. En un inicio normal, comenzar desde cero.
+ const keepAdminSetup=adminPreparedRun;
+ state='playing';wave=0;kills=0;if(!keepAdminSetup){cash=0;ownedWeapons=[...profile.ownedWeapons];godMode=false;upgrades={damage:0,fire:0,speed:0,maxhp:0,mag:0};}
+ elapsed=0;bullets=[];enemyShots=[];zombies=[];particles=[];pickups=[];spawnTimer=0;keys={};mouse.down=false;resetDistrict();combo=0;comboTimer=0;comboBest=0;bossActive=false;profile.runs++;saveProfile();refreshProfile();
+ player=newPlayer();weaponIndex=0;weapon={...weapons[0]};player.ammo=weapon.mag;player.reserve=weapon.reserve;
+ adminPreparedRun=false;
+ $('overlay').style.display='none';startWave();last=performance.now();requestAnimationFrame(loop);updateHUD();updateWorldHUD();
+}
+function startWave(){
+ wave++;let count=5+wave*3;spawnLeft=count;between=0;
+ if(wave%5===0){spawnLeft+=1;toast('¡ALERTA! MUTANTE ALFA DETECTADO');sfx(95,.45,'sawtooth',.07);}
+ else {toast('OLEADA '+wave+' · '+count+' HOSTILES');sfx(220,.12,'triangle');}
+ updateHUD();
+}
+function spawnZombie(boss=false){
+ const side=Math.floor(Math.random()*4);let x=side===0?-30:side===1?W+30:rand(0,W),y=side===2?-30:side===3?H+30:rand(0,H);
+ if(Math.abs(x-player.x)<220&&Math.abs(y-player.y)<220){x=x<W/2?-30:W+30;y=rand(0,H);}
+ const roll=Math.random();
+ const type=boss?'boss':wave>=4&&roll<.13?'exploder':wave>=3&&roll<.29?'spitter':wave>=2&&roll<.48?'runner':wave>=2&&roll<.65?'tank':'normal';
+ const stats={
+  boss:{r:39,hp:780+wave*115,speed:48,damage:26},
+  tank:{r:25,hp:180+wave*16,speed:35,damage:22},
+  runner:{r:13,hp:48+wave*6,speed:118,damage:11},
+  spitter:{r:18,hp:78+wave*8,speed:42,damage:9},
+  exploder:{r:17,hp:62+wave*7,speed:75,damage:34},
+  normal:{r:17,hp:68+wave*9,speed:62+wave*2,damage:14}
+ };
+ const st=stats[type];
+ const elite=!boss&&wave>=3&&Math.random()<.085;
+ let z={x,y,r:st.r*(elite?1.12:1),hp:st.hp*(elite?2.1:1),maxhp:st.hp*(elite?2.1:1),speed:st.speed*(elite?1.22:1),damage:st.damage*(elite?1.35:1),attack:rand(.2,1),type,boss,elite,flash:0,shot:rand(1.4,2.8)};
+ if(isNight&&!boss) {z.speed*=1.28;z.damage*=1.12;z.hp*=1.12;z.maxhp=z.hp;}
+ if(type==='boss'){bossActive=true;$('bossHud').style.display='block';}
+ zombies.push(z);
+}
+function shoot(){
+ if(state!=='playing'||player.reload>0||player.shoot>0)return;
+ if(player.ammo<=0){reload();return;}
+ player.shoot=weapon.rate*Math.max(.48,1-upgrades.fire*.09);
+ player.ammo--;sfx(weaponIndex===1?115:weaponIndex===5?780:weaponIndex===4?170:330,.045,weaponIndex===5?'sawtooth':'square',.018);
+ const a=Math.atan2(mouse.y-player.y,mouse.x-player.x);
+ const n=weapon.pellets||1;
+ for(let i=0;i<n;i++){let angle=a+(n>1?rand(-.19,.19):0);bullets.push({x:player.x+Math.cos(angle)*22,y:player.y+Math.sin(angle)*22,vx:Math.cos(angle)*weapon.speed,vy:Math.sin(angle)*weapon.speed,r:weapon.pierce?6:4,damage:weapon.damage+upgrades.damage*8,life:weapon.range||1.25,pierce:!!weapon.pierce,color:weapon.color,hit:[]});}
+ particles.push(...burst(player.x+Math.cos(a)*22,player.y+Math.sin(a)*22,'#ffe7a1',4,100));
+}
+function reload(){if(player.reload>0||player.ammo===weapon.mag||player.reserve<=0)return;player.reload=weaponIndex===1?1.35:1.05;toast('RECARGANDO...');}
+function dash(){if(player.dashCd>0||state!=='playing')return;let dx=(keys.d||keys.KeyD||keys.arrowright||keys.ArrowRight?1:0)-(keys.a||keys.KeyA||keys.arrowleft||keys.ArrowLeft?1:0),dy=(keys.s||keys.KeyS||keys.arrowdown||keys.ArrowDown?1:0)-(keys.w||keys.KeyW||keys.arrowup||keys.ArrowUp?1:0);if(!dx&&!dy){dx=Math.cos(player.angle);dy=Math.sin(player.angle);}let l=Math.hypot(dx,dy)||1;player.x+=dx/l*145;player.y+=dy/l*145;player.x=clamp(player.x,22,W-22);player.y=clamp(player.y,22,H-22);player.inv=.48;player.dashCd=3.2;sfx(520,.12,'sawtooth',.025);particles.push(...burst(player.x,player.y,'#a8f4ff',18,220));}
+function burst(x,y,color,n,speed){return Array.from({length:n},()=>{let a=rand(0,Math.PI*2),v=rand(speed*.25,speed);return{x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:rand(.2,.55),max:.55,color,r:rand(2,4)}})}
+function hurt(d){if(godMode||player.inv>0)return;player.hp-=d;player.inv=.55;shake=9;sfx(75,.18,'sawtooth',.05);particles.push(...burst(player.x,player.y,'#ff5364',12,170));if(player.hp<=0){player.hp=0;gameOver();}}
+function gameOver(){state='over';bestWave=Math.max(bestWave,wave);profile.xp+=wave*18+kills*2;saveProfile();refreshProfile();$('bossHud').style.display='none';$('overlay').style.display='flex';$('panel').innerHTML=`<div class="logo">HAS CAÍDO<br><span>SUPERVIVIENTE</span></div><div class="kicker">La ciudad aún te necesita</div><p>Llegaste a la <b>oleada ${wave}</b> y eliminaste <b>${kills}</b> zombis.</p><p>Créditos conseguidos: <b>${cash}</b></p><p>Combo máximo: <b>x${Math.max(1,comboBest)}</b> · XP ganada: <b>${wave*18+kills*2}</b></p><p>Rango: <b>${rankName(profile.xp)}</b></p><p>Caza silenciosa: <b>${stealthKills}</b> · Capítulo alcanzado: <b>${mission.chapter}</b></p><button id="startBtn">INTENTAR DE NUEVO</button>`;$('startBtn').onclick=start;}
+function shop(){
+ state='shop';$('overlay').style.display='flex';
+ const armory=weapons.map((w,i)=>`<div class="upgrade"><b>${w.name} ${ownedWeapons.includes(i)?'<span class="weaponTag">DESBLOQUEADA</span>':''}</b><small>${w.note} · Daño ${w.damage} · Cargador ${w.mag}</small><button class="${ownedWeapons.includes(i)?'secondary':''}" data-weapon="${i}">${ownedWeapons.includes(i)?(weaponIndex===i?'EQUIPADA':'EQUIPAR'):'DESBLOQUEAR · '+w.cost+'¢'}</button></div>`).join('');
+
+ $('panel').innerHTML=`<div class="logo" style="font-size:38px">REFUGIO <span>SEGURO</span></div><div class="kicker">Oleada ${wave} superada · arsenal y suministros</div><p>Tienes <b>${cash} créditos</b>. Compra armas y mejoras antes de continuar.</p>
+ <div class="shopGrid">
+ ${shopCard('damage','Balas reforzadas','+8 daño por disparo',45+upgrades.damage*35)}
+ ${shopCard('fire','Dedo rápido','Dispara más deprisa',55+upgrades.fire*40)}
+ ${shopCard('speed','Botas tácticas','+8% velocidad',40+upgrades.speed*35)}
+ ${shopCard('maxhp','Kit médico','+25 vida máxima y cura',55+upgrades.maxhp*40)}
+ ${shopCard('mag','Cargador ampliado','+5 balas al cargador actual',50+upgrades.mag*35)}
+ </div><h3>ARSENAL</h3><div class="shopGrid">${armory}</div><button id="continue">COMENZAR OLEADA ${wave+1}</button>`;
+ document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>buy(b.dataset.buy,Number(b.dataset.cost)));
+ document.querySelectorAll('[data-weapon]').forEach(b=>b.onclick=()=>selectWeapon(Number(b.dataset.weapon)));
+ $('continue').onclick=()=>{state='playing';$('overlay').style.display='none';startWave();last=performance.now();requestAnimationFrame(loop);};
+}
+function equipWeapon(i){
+ if(!ownedWeapons.includes(i))return;
+ weaponIndex=i;weapon={...weapons[i]};player.ammo=weapon.mag;player.reserve=weapon.reserve;updateHUD();toast('EQUIPADA: '+weapon.name);
+}
+function selectWeapon(i){
+ const w=weapons[i];
+ if(!ownedWeapons.includes(i)){if(cash<w.cost){toast('CRÉDITOS INSUFICIENTES');return;}cash-=w.cost;ownedWeapons.push(i);profile.ownedWeapons=[...ownedWeapons];saveProfile();toast('ARMA DESBLOQUEADA: '+w.name);sfx(660,.18,'triangle');}
+ weaponIndex=i;weapon={...w};player.ammo=weapon.mag;player.reserve=weapon.reserve;updateHUD();shop();
+}
+function shopCard(id,title,desc,cost){return `<div class="upgrade"><b>${title}</b><small>${desc}</small><button data-buy="${id}" data-cost="${cost}">COMPRAR · ${cost}¢</button></div>`}
+function buy(id,cost){if(cash<cost){toast('NO TIENES CRÉDITOS SUFICIENTES');return;}cash-=cost;upgrades[id]++;if(id==='maxhp'){player.maxhp+=25;player.hp=Math.min(player.maxhp,player.hp+45);}if(id==='mag'){weapon.mag+=5;player.ammo+=5;}if(id==='speed')player.speed*=1.08;updateHUD();shop();}
+function bindMenuButtons(){
+ const startButton=$('startBtn'); if(startButton) startButton.onclick=start;
+ const shopButton=$('shopBtn'); if(shopButton) shopButton.onclick=shop;
+ const soundButton=$('soundToggle');if(soundButton)soundButton.onclick=toggleSound;
+}
+
+function bindMenuButtons(){
+ const startButton=$('startBtn'); if(startButton) startButton.onclick=start;
+ const adminButton=$('adminOpen'); if(adminButton) adminButton.onclick=adminPanel;
+ const inGameAdminButton=$('adminGameOpen'); if(inGameAdminButton) inGameAdminButton.onclick=adminPanel;
+ const soundButton=$('soundToggle');if(soundButton){soundButton.onclick=toggleSound;soundButton.textContent=(soundOn?'🔊':'🔇')+' SONIDO: '+(soundOn?'ACTIVADO':'SILENCIADO');}
+}
+function renderAdminPanel(){
+ const box=$('adminPanelBox');
+ box.querySelector('[data-admin="god"]').textContent=godMode?'DESACTIVAR MODO DIOS':'ACTIVAR MODO DIOS';
+ box.querySelectorAll('[data-admin]').forEach(b=>{
+  b.onclick=()=>adminAction(b.dataset.admin);
+ });
+ $('adminBack').onclick=closeAdminPanel;
+}
+function adminPanel(){
+ if(state==='admin')return;
+ adminReturnState=state;
+ // El panel es independiente: nunca reemplaza el menú, la tienda ni la pausa.
+ if(state==='playing')state='admin';
+ $('adminOverlay').style.display='flex';
+ renderAdminPanel();
+}
+function closeAdminPanel(){
+ $('adminOverlay').style.display='none';
+ const previous=adminReturnState;
+ state=previous;
+ if(state==='playing'){
+  last=performance.now();
+  requestAnimationFrame(loop);
+ }
+}
+function adminAction(action){
+ // Los cambios hechos desde el menú son una preparación para la siguiente partida.
+ if(state==='menu')adminPreparedRun=true;
+ if(action==='cash')cash+=1000;
+ if(action==='heal'&&player){player.hp=player.maxhp;toast('VIDA RESTAURADA');}
+ if(action==='unlock'){ownedWeapons=weapons.map((_,i)=>i);profile.ownedWeapons=[...ownedWeapons];saveProfile();toast('ARSENAL COMPLETO');}
+ if(action==='kill'){zombies=[];enemyShots=[];spawnLeft=0;toast('ZONA DESPEJADA');}
+ if(action==='boss'&&player){spawnZombie(true);toast('JEFE INVOCADO');}
+ if(action==='wave'&&player){zombies=[];enemyShots=[];spawnLeft=0;between=0;wave++;spawnLeft=5+wave*3;toast('OLEADA '+wave);}
+ if(action==='god'){godMode=!godMode;toast('MODO DIOS: '+(godMode?'ACTIVO':'INACTIVO'));}
+ if(action==='ammo'&&player){player.ammo=weapon.mag;player.reserve=weapon.reserve*2;toast('MUNICIÓN RESTAURADA');}
+ if(player)updateHUD();
+ renderAdminPanel();
+}
+
+function renderAircraftCatalog(){
+ const list=aircraft.filter(a=>a.role===airFilter);
+ $('airCatalog').innerHTML=list.map(a=>`<div class="airCard"><b>${a.name}</b><small>${a.country} · ${a.role==='stealth'?'SIGILO / RECON':'ATAQUE'}<br>${a.desc}</small><button class="${selectedAircraft===a.id?'':'secondary'}" data-aircraft="${a.id}">${selectedAircraft===a.id?'SELECCIONADO':'SELECCIONAR · '+a.cost+'¢'}</button></div>`).join('');
+ $('airCatalog').querySelectorAll('[data-aircraft]').forEach(b=>b.onclick=()=>{selectedAircraft=b.dataset.aircraft;renderAircraftCatalog();updateAircraftSelection();});
+ updateAircraftSelection();
+}
+function updateAircraftSelection(){
+ const a=aircraft.find(x=>x.id===selectedAircraft);
+ $('airSelected').textContent=a?`${a.name} · ${a.role==='stealth'?'MISIÓN DE SIGILO / RECONOCIMIENTO':'MISIÓN DE ATAQUE'} · Coste: ${a.cost} créditos · Disponibles: ${cash} créditos`:'Selecciona una aeronave para ver su misión.';
+ $('airCall').disabled=!a||cash<a.cost||airCooldown>0||!!airSupport;
+ $('airCall').textContent=airSupport?'AERONAVE EN MISIÓN':airCooldown>0?`RECARGA ${Math.ceil(airCooldown)} s`:a&&cash<a.cost?'CRÉDITOS INSUFICIENTES':'SOLICITAR APOYO AÉREO';
+}
+function openAirHangar(){
+ if(state!=='playing'){toast('INICIA UNA PARTIDA PARA USAR EL HANGAR');return;}
+ adminReturnState=state;
+ if(state==='playing')state='airhangar';
+ $('airOverlay').style.display='flex';
+ renderAircraftCatalog();
+}
+function closeAirHangar(){
+ $('airOverlay').style.display='none';
+ if(state==='airhangar'){state='playing';last=performance.now();requestAnimationFrame(loop);}
+}
+function callAirSupport(){
+ const a=aircraft.find(x=>x.id===selectedAircraft);
+ if(!a||airSupport||airCooldown>0||cash<a.cost)return;
+ cash-=a.cost;
+ const y=clamp(player.y+rand(-145,145),90,H-90);
+ const duration=a.id==='b2'||a.id==='b21'?3.8:2.7;
+ airSupport={aircraft:a,x:-100,y,targetX:player.x,targetY:player.y,dir:1,elapsed:0,duration,damageDone:false};
+ airCooldown=34;
+ if(a.role==='stealth'){toast(a.name+' · APROXIMACIÓN FURTIVA');sfx(180,.25,'sine',.025);}
+ else {toast(a.name+' · APOYO DE ATAQUE EN CAMINO');sfx(260,.2,'sawtooth',.03);}
+ $('airOverlay').style.display='none';
+ if(state==='airhangar'){state='playing';last=performance.now();requestAnimationFrame(loop);}
+ updateHUD();
+}
+function applyAirStrike(){
+ if(!airSupport||airSupport.damageDone)return;
+ const a=airSupport.aircraft,heavy=['b2','b21','su34'].includes(a.id),close=['a10','su25'].includes(a.id);
+ const radius=heavy?230:close?165:145;
+ const damage=heavy?520:close?260:a.role==='stealth'?310:220;
+ let hits=0;
+ for(const z of zombies){
+  const d=Math.hypot(z.x-airSupport.targetX,z.y-airSupport.targetY);
+  if(d<radius){z.hp-=damage*(1-d/radius*.35);z.flash=.25;hits++;}
+ }
+ particles.push(...burst(airSupport.x,airSupport.y,heavy?'#ffb15b':'#9deaff',heavy?42:26,heavy?360:250));
+ shake=Math.max(shake,heavy?13:8);
+ toast(`${a.name} · IMPACTO · ${hits} OBJETIVOS ALCANZADOS`);
+ airSupport.damageDone=true;
+ sfx(heavy?72:125,.42,'sawtooth',.06);
+}
+function updateAirSupport(dt){
+ if(airCooldown>0)airCooldown=Math.max(0,airCooldown-dt);
+ if(!airSupport)return;
+function updateAirSupport(dt){
+ const a=airSupport;
+ a.elapsed+=dt;a.x+=a.dir*(a.duration>3?430:560)*dt;
+ if(!a.damageDone&&a.elapsed>a.duration*.43){a.x=a.targetX; a.y=a.targetY; applyAirStrike();}
+ if(a.elapsed>=a.duration){airSupport=null;toast('APOYO AÉREO COMPLETADO');updateAircraftSelection();}
